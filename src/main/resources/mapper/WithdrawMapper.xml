@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 提现 Mapper 的 SQL 映射文件 -->
+<mapper namespace="com.delta.rent.mapper.WithdrawMapper">
+
+    <!-- 新增提现申请 -->
+    <insert id="insert" parameterType="WithdrawEntity" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_withdraw (user_id, amount, fee, actual_amount, account_name, account, channel, qr_url, status)
+        VALUES (#{userId}, #{amount}, #{fee}, #{actualAmount}, #{accountName}, #{account}, #{channel}, #{qrUrl}, #{status})
+    </insert>
+
+    <!-- 根据主键查询提现申请 -->
+    <select id="selectById" resultType="WithdrawEntity">
+        SELECT *
+        FROM t_withdraw
+        WHERE id = #{id}
+    </select>
+
+    <!-- 分页查询提现申请，关联申请人昵称 -->
+    <select id="selectPage" resultType="WithdrawEntity">
+        SELECT w.*, u.nickname AS user_name
+        FROM t_withdraw w
+        LEFT JOIN t_user u ON w.user_id = u.id
+        <where>
+            <if test="userId != null">
+                AND w.user_id = #{userId}
+            </if>
+            <if test="status != null and status != ''">
+                AND w.status = #{status}
+            </if>
+        </where>
+        ORDER BY w.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 统计提现分页总数 -->
+    <select id="countPage" resultType="long">
+        SELECT COUNT(1)
+        FROM t_withdraw w
+        <where>
+            <if test="userId != null">
+                AND w.user_id = #{userId}
+            </if>
+            <if test="status != null and status != ''">
+                AND w.status = #{status}
+            </if>
+        </where>
+    </select>
+
+    <!-- 更新初审状态 -->
+    <update id="review">
+        UPDATE t_withdraw
+        SET status = #{status},
+            review_admin_id = #{adminId},
+            review_at = #{reviewAt},
+            admin_id = #{adminId},
+            remark = #{remark},
+            handled_at = #{reviewAt}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 财务打款核销 -->
+    <update id="pay">
+        UPDATE t_withdraw
+        SET status = 'APPROVED',
+            pay_admin_id = #{adminId},
+            pay_at = #{payAt},
+            transfer_no = #{transferNo},
+            pay_voucher = #{voucher},
+            remark = #{remark},
+            handled_at = #{payAt}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 用户是否存在进行中的提现单 -->
+    <select id="countActive" resultType="long">
+        SELECT COUNT(1)
+        FROM t_withdraw
+        WHERE user_id = #{userId}
+          AND status IN ('PENDING', 'REVIEWED')
+    </select>
+
+    <!-- 统计待审核提现数 -->
+    <select id="countPending" resultType="long">
+        SELECT COUNT(1)
+        FROM t_withdraw
+        WHERE status = 'PENDING'
+    </select>
+
+    <!-- 统计用户今日已申请的提现金额 -->
+    <select id="sumToday" resultType="java.math.BigDecimal">
+        SELECT IFNULL(SUM(amount), 0)
+        FROM t_withdraw
+        WHERE user_id = #{userId}
+          AND created_at &gt;= CURDATE()
+          AND status IN ('PENDING', 'REVIEWED', 'APPROVED')
+    </select>
+</mapper>

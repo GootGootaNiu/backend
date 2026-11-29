@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 订单 Mapper 的 SQL 映射文件 -->
+<mapper namespace="com.delta.rent.mapper.OrderMapper">
+
+    <!-- 新增订单，主键回填 -->
+    <insert id="insert" parameterType="OrderEntity" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_order (order_no, type, goods_id, goods_title, buyer_id, supplier_id, quantity,
+                               unit_price, rent_amount, deposit_amount, commission_rate, commission_amount,
+                               total_amount, status, pay_type, delivery_proof, return_proof, buyer_remark,
+                               supplier_remark, close_reason, paid_at, delivered_at, completed_at,
+                               auto_confirm_at, lock_expire_at)
+        VALUES (#{orderNo}, #{type}, #{goodsId}, #{goodsTitle}, #{buyerId}, #{supplierId}, #{quantity},
+                #{unitPrice}, #{rentAmount}, #{depositAmount}, #{commissionRate}, #{commissionAmount},
+                #{totalAmount}, #{status}, #{payType}, #{deliveryProof}, #{returnProof}, #{buyerRemark},
+                #{supplierRemark}, #{closeReason}, #{paidAt}, #{deliveredAt}, #{completedAt},
+                #{autoConfirmAt}, #{lockExpireAt})
+    </insert>
+
+    <!-- 动态更新订单非空字段 -->
+    <update id="update" parameterType="OrderEntity">
+        UPDATE t_order
+        <set>
+            <if test="status != null">status = #{status},</if>
+            <if test="payType != null">pay_type = #{payType},</if>
+            <if test="deliveryProof != null">delivery_proof = #{deliveryProof},</if>
+            <if test="returnProof != null">return_proof = #{returnProof},</if>
+            <if test="buyerRemark != null">buyer_remark = #{buyerRemark},</if>
+            <if test="supplierRemark != null">supplier_remark = #{supplierRemark},</if>
+            <if test="closeReason != null">close_reason = #{closeReason},</if>
+            <if test="paidAt != null">paid_at = #{paidAt},</if>
+            <if test="deliveredAt != null">delivered_at = #{deliveredAt},</if>
+            <if test="completedAt != null">completed_at = #{completedAt},</if>
+            <if test="autoConfirmAt != null">auto_confirm_at = #{autoConfirmAt},</if>
+            <if test="lockExpireAt != null">lock_expire_at = #{lockExpireAt},</if>
+            <if test="commissionAmount != null">commission_amount = #{commissionAmount},</if>
+            <if test="totalAmount != null">total_amount = #{totalAmount},</if>
+            updated_at = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据主键查询订单，关联买卖双方昵称 -->
+    <select id="selectById" resultType="OrderEntity">
+        SELECT o.*, b.nickname AS buyer_name, s.nickname AS supplier_name
+        FROM t_order o
+        LEFT JOIN t_user b ON o.buyer_id = b.id
+        LEFT JOIN t_user s ON o.supplier_id = s.id
+        WHERE o.id = #{id}
+    </select>
+
+    <!-- 根据主键查询订单并加行锁，用于资金结算 -->
+    <select id="selectByIdForUpdate" resultType="OrderEntity">
+        SELECT *
+        FROM t_order
+        WHERE id = #{id}
+        FOR UPDATE
+    </select>
+
+    <!-- 根据订单号查询订单 -->
+    <select id="selectByOrderNo" resultType="OrderEntity">
+        SELECT *
+        FROM t_order
+        WHERE order_no = #{orderNo}
+    </select>
+
+    <!-- 分页查询订单 -->
+    <select id="selectPage" resultType="OrderEntity">
+        SELECT o.*, b.nickname AS buyer_name, s.nickname AS supplier_name
+        FROM t_order o
+        LEFT JOIN t_user b ON o.buyer_id = b.id
+        LEFT JOIN t_user s ON o.supplier_id = s.id
+        <where>
+            <if test="buyerId != null">
+                AND o.buyer_id = #{buyerId}
+            </if>
+            <if test="supplierId != null">
+                AND o.supplier_id = #{supplierId}
+            </if>
+            <if test="status != null and status != ''">
+                AND o.status = #{status}
+            </if>
+            <if test="type != null and type != ''">
+                AND o.type = #{type}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (o.order_no LIKE CONCAT('%', #{keyword}, '%')
+                OR o.goods_title LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY o.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 统计订单分页总数 -->
+    <select id="countPage" resultType="long">
+        SELECT COUNT(1)
+        FROM t_order o
+        <where>
+            <if test="buyerId != null">
+                AND o.buyer_id = #{buyerId}
+            </if>
+            <if test="supplierId != null">
+                AND o.supplier_id = #{supplierId}
+            </if>
+            <if test="status != null and status != ''">
+                AND o.status = #{status}
+            </if>
+            <if test="type != null and type != ''">
+                AND o.type = #{type}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (o.order_no LIKE CONCAT('%', #{keyword}, '%')
+                OR o.goods_title LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </select>
+
+    <!-- 查询到达自动确认时间的订单 -->
+    <select id="selectAutoConfirm" resultType="OrderEntity">
+        SELECT *
+        FROM t_order
+        WHERE status = 'WAIT_CONFIRM'
+          AND auto_confirm_at IS NOT NULL
+          AND auto_confirm_at &lt;= #{now}
+          AND type IN ('COIN_SALE', 'BOOST', 'MISSION')
+        ORDER BY id ASC
+        LIMIT 50
+    </select>
+
+    <!-- 查询待支付且已过锁单时间的订单 -->
+    <select id="selectExpiredLock" resultType="OrderEntity">
+        SELECT *
+        FROM t_order
+        WHERE status = 'WAIT_PAY'
+          AND lock_expire_at IS NOT NULL
+          AND lock_expire_at &lt;= #{now}
+        ORDER BY id ASC
+        LIMIT 50
+    </select>
+
+    <!-- 统计订单总数 -->
+    <select id="countAll" resultType="long">
+        SELECT COUNT(1)
+        FROM t_order
+    </select>
+
+    <!-- 统计成交总额：排除已退款/已关闭订单 -->
+    <select id="sumGmv" resultType="java.math.BigDecimal">
+        SELECT IFNULL(SUM(total_amount), 0)
+        FROM t_order
+        WHERE paid_at IS NOT NULL
+          AND status NOT IN ('REFUNDED', 'CLOSED')
+    </select>
+
+    <!-- 统计平台佣金总额：排除已退款/已关闭订单 -->
+    <select id="sumCommission" resultType="java.math.BigDecimal">
+        SELECT IFNULL(SUM(commission_amount), 0)
+        FROM t_order
+        WHERE paid_at IS NOT NULL
+          AND status NOT IN ('REFUNDED', 'CLOSED')
+    </select>
+
+    <!-- 按状态统计订单数 -->
+    <select id="countByStatus" resultType="long">
+        SELECT COUNT(1)
+        FROM t_order
+        WHERE status = #{status}
+    </select>
+</mapper>

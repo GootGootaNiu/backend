@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 用户 Mapper 的 SQL 映射文件 -->
+<mapper namespace="com.delta.rent.mapper.UserMapper">
+
+    <!-- 根据账号查询用户 -->
+    <select id="selectByUsername" resultType="UserEntity">
+        SELECT *
+        FROM t_user
+        WHERE username = #{username}
+        LIMIT 1
+    </select>
+
+    <!-- 根据主键查询用户 -->
+    <select id="selectById" resultType="UserEntity">
+        SELECT *
+        FROM t_user
+        WHERE id = #{id}
+    </select>
+
+    <!-- 统计用户总数 -->
+    <select id="countAll" resultType="long">
+        SELECT COUNT(1)
+        FROM t_user
+    </select>
+
+    <!-- 新增用户，主键回填 -->
+    <insert id="insert" parameterType="UserEntity" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_user (username, password, nickname, phone, role, status, real_name_status, avatar)
+        VALUES (#{username}, #{password}, #{nickname}, #{phone}, #{role}, #{status}, #{realNameStatus}, #{avatar})
+    </insert>
+
+    <!-- 分页查询用户，支持关键词、角色、状态筛选 -->
+    <select id="selectPage" resultType="UserEntity">
+        SELECT *
+        FROM t_user
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (username LIKE CONCAT('%', #{keyword}, '%')
+                OR nickname LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="role != null and role != ''">
+                AND role = #{role}
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 统计用户分页总数 -->
+    <select id="countPage" resultType="long">
+        SELECT COUNT(1)
+        FROM t_user
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (username LIKE CONCAT('%', #{keyword}, '%')
+                OR nickname LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="role != null and role != ''">
+                AND role = #{role}
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+    </select>
+
+    <!-- 修改用户状态 -->
+    <update id="updateStatus">
+        UPDATE t_user
+        SET status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 管理端编辑用户资料 -->
+    <update id="update" parameterType="UserEntity">
+        UPDATE t_user
+        SET nickname = #{nickname},
+            phone = #{phone},
+            role = #{role},
+            avatar = #{avatar}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 重置密码 -->
+    <update id="updatePassword">
+        UPDATE t_user
+        SET password = #{password}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除用户 -->
+    <delete id="delete">
+        DELETE FROM t_user WHERE id = #{id}
+    </delete>
+</mapper>

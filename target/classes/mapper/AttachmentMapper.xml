@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 附件 Mapper 的 SQL 映射文件 -->
+<mapper namespace="com.delta.rent.mapper.AttachmentMapper">
+
+    <!-- 新增附件记录 -->
+    <insert id="insert" parameterType="AttachmentEntity" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_attachment (biz_type, biz_id, file_name, file_url, file_type, file_size, uploader_id)
+        VALUES (#{bizType}, #{bizId}, #{fileName}, #{fileUrl}, #{fileType}, #{fileSize}, #{uploaderId})
+    </insert>
+</mapper>

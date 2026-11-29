@@ -1,0 +1,89 @@
+# ============================================================
+# 三角洲租赁担保平台 - 后端配置
+# 本地环境：MySQL 8.0.21 + Redis 5 + JDK 8
+# ============================================================
+server:
+  port: 8080
+  servlet:
+    context-path: /
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+spring:
+  application:
+    name: delta-rent
+  # MySQL 数据源配置，数据库需提前创建：gl_backend
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/gl_backend?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&zeroDateTimeBehavior=convertToNull
+    username: root
+    password: "123456"
+    hikari:
+      minimum-idle: 2
+      maximum-pool-size: 10
+      connection-timeout: 30000
+  # Redis 配置：仅用于缓存、令牌、锁、防重复提交
+  redis:
+    host: 127.0.0.1
+    port: 6379
+    database: 0
+    timeout: 3000
+    lettuce:
+      pool:
+        max-active: 16
+        max-idle: 8
+        min-idle: 1
+  # 上传文件大小限制
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+  # Knife4j/Springfox 在 Spring Boot 2.6+ 需要 ant 路径匹配
+  mvc:
+    pathmatch:
+      matching-strategy: ant_path_matcher
+  # 统一日期序列化格式，避免前端拿到时间戳数组
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    serialization:
+      write-dates-as-timestamps: false
+
+# MyBatis 配置
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.delta.rent.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+
+# 业务自定义配置
+app:
+  # 本地文件存储目录（模拟 OSS）
+  upload-dir: C:/XiaZai/dm/uploads
+  # 后端对外访问地址，用于拼接上传文件 URL
+  base-url: http://127.0.0.1:8080
+  # 平台默认抽佣比例
+  commission-rate: 0.02
+  # 自动确认收货时间（分钟）
+  auto-confirm-minutes: 15
+
+# 支付宝沙箱配置：填入开放平台沙箱应用信息后即可生成真实沙箱收银台
+alipay:
+  enabled: ${ALIPAY_ENABLED:false}
+  gateway: ${ALIPAY_GATEWAY:https://openapi-sandbox.dl.alipaydev.com/gateway.do}
+  app-id: ${ALIPAY_APP_ID:}
+  app-private-key: ${ALIPAY_APP_PRIVATE_KEY:}
+  alipay-public-key: ${ALIPAY_PUBLIC_KEY:}
+  notify-url: ${ALIPAY_NOTIFY_URL:http://127.0.0.1:8080/api/wallet/alipay/notify}
+  return-url: ${ALIPAY_RETURN_URL:http://127.0.0.1:5173/wallet}
+  subject: 三角洲担保平台充值
+
+# 日志级别
+logging:
+  level:
+    root: info
+    com.delta.rent.mapper: debug
+    org.springframework.web: info

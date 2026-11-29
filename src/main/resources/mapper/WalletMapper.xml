@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 钱包 Mapper 的 SQL 映射文件 -->
+<mapper namespace="com.delta.rent.mapper.WalletMapper">
+
+    <!-- 根据用户 ID 查询钱包 -->
+    <select id="selectByUserId" resultType="WalletEntity">
+        SELECT *
+        FROM t_wallet
+        WHERE user_id = #{userId}
+    </select>
+
+    <!-- 根据用户 ID 查询钱包并加行锁 -->
+    <select id="selectByUserIdForUpdate" resultType="WalletEntity">
+        SELECT *
+        FROM t_wallet
+        WHERE user_id = #{userId}
+        FOR UPDATE
+    </select>
+
+    <!-- 新增钱包 -->
+    <insert id="insert" parameterType="WalletEntity" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_wallet (user_id, balance, frozen, deposit_frozen, withdraw_frozen)
+        VALUES (#{userId}, #{balance}, #{frozen}, #{depositFrozen}, #{withdrawFrozen})
+    </insert>
+
+    <!-- 订单押金冻结：可用余额减少，冻结和押金冻结增加 -->
+    <update id="freezeDeposit">
+        UPDATE t_wallet
+        SET balance = balance - #{amount},
+            frozen = frozen + #{amount},
+            deposit_frozen = deposit_frozen + #{amount}
+        WHERE user_id = #{userId}
+          AND balance &gt;= #{amount}
+    </update>
+
+    <!-- 订单结算/退款：押金冻结减少 -->
+    <update id="settleDeposit">
+        UPDATE t_wallet
+        SET frozen = frozen - #{amount},
+            deposit_frozen = deposit_frozen - #{amount}
+        WHERE user_id = #{userId}
+          AND deposit_frozen &gt;= #{amount}
+    </update>
+
+    <!-- 提现冻结：可用余额减少，冻结和提现冻结增加 -->
+    <update id="freezeWithdraw">
+        UPDATE t_wallet
+        SET balance = balance - #{amount},
+            frozen = frozen + #{amount},
+            withdraw_frozen = withdraw_frozen + #{amount}
+        WHERE user_id = #{userId}
+          AND balance &gt;= #{amount}
+    </update>
+
+    <!-- 提现驳回：提现冻结释放回可用余额 -->
+    <update id="releaseWithdraw">
+        UPDATE t_wallet
+        SET balance = balance + #{amount},
+            frozen = frozen - #{amount},
+            withdraw_frozen = withdraw_frozen - #{amount}
+        WHERE user_id = #{userId}
+          AND withdraw_frozen &gt;= #{amount}
+    </update>
+
+    <!-- 提现打款：冻结资金核销 -->
+    <update id="payWithdraw">
+        UPDATE t_wallet
+        SET frozen = frozen - #{amount},
+            withdraw_frozen = withdraw_frozen - #{amount}
+        WHERE user_id = #{userId}
+          AND withdraw_frozen &gt;= #{amount}
+    </update>
+
+    <!-- 删除用户钱包 -->
+    <delete id="deleteByUserId">
+        DELETE FROM t_wallet WHERE user_id = #{userId}
+    </delete>
+
+    <!-- 冻结金额：余额减少、冻结增加，余额不足时更新 0 行 -->
+    <update id="freeze">
+        UPDATE t_wallet
+        SET balance = balance - #{amount},
+            frozen = frozen + #{amount}
+        WHERE user_id = #{userId}
+          AND balance &gt;= #{amount}
+    </update>
+
+    <!-- 增加可用余额 -->
+    <update id="addBalance">
+        UPDATE t_wallet
+        SET balance = balance + #{amount}
+        WHERE user_id = #{userId}
+    </update>
+
+    <!-- 增加冻结金额 -->
+    <update id="addFrozen">
+        UPDATE t_wallet
+        SET frozen = frozen + #{amount}
+        WHERE user_id = #{userId}
+    </update>
+
+    <!-- 减少冻结金额 -->
+    <update id="reduceFrozen">
+        UPDATE t_wallet
+        SET frozen = frozen - #{amount}
+        WHERE user_id = #{userId}
+          AND frozen &gt;= #{amount}
+    </update>
+
+    <!-- 扣减可用余额，余额不足时更新 0 行 -->
+    <update id="deductBalance">
+        UPDATE t_wallet
+        SET balance = balance - #{amount}
+        WHERE user_id = #{userId}
+          AND balance &gt;= #{amount}
+    </update>
+
+    <!-- 冻结金额退回可用余额 -->
+    <update id="refundFrozen">
+        UPDATE t_wallet
+        SET frozen = frozen - #{amount},
+            balance = balance + #{amount}
+        WHERE user_id = #{userId}
+          AND frozen &gt;= #{amount}
+    </update>
+</mapper>

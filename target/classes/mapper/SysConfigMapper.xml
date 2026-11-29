@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 系统配置 Mapper 的 SQL 映射文件 -->
+<mapper namespace="com.delta.rent.mapper.SysConfigMapper">
+
+    <!-- 查询全部配置 -->
+    <select id="selectAll" resultType="SysConfigEntity">
+        SELECT *
+        FROM t_config
+        ORDER BY config_key ASC
+    </select>
+
+    <!-- 根据配置键查询 -->
+    <select id="selectByKey" resultType="SysConfigEntity">
+        SELECT *
+        FROM t_config
+        WHERE config_key = #{configKey}
+    </select>
+
+    <!-- 新增配置 -->
+    <insert id="insert" parameterType="SysConfigEntity">
+        INSERT INTO t_config (config_key, config_value, remark)
+        VALUES (#{configKey}, #{configValue}, #{remark})
+    </insert>
+
+    <!-- 更新配置 -->
+    <update id="update" parameterType="SysConfigEntity">
+        UPDATE t_config
+        SET config_value = #{configValue},
+            remark = #{remark}
+        WHERE config_key = #{configKey}
+    </update>
+</mapper>

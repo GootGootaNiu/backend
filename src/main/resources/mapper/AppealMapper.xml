@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 申诉 Mapper 的 SQL 映射文件 -->
+<mapper namespace="com.delta.rent.mapper.AppealMapper">
+
+    <!-- 新增申诉 -->
+    <insert id="insert" parameterType="AppealEntity" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_appeal (order_id, user_id, type, description, evidence, status)
+        VALUES (#{orderId}, #{userId}, #{type}, #{description}, #{evidence}, #{status})
+    </insert>
+
+    <!-- 根据主键查询申诉 -->
+    <select id="selectById" resultType="AppealEntity">
+        SELECT *
+        FROM t_appeal
+        WHERE id = #{id}
+    </select>
+
+    <!-- 分页查询申诉，关联订单号和发起人昵称 -->
+    <select id="selectPage" resultType="AppealEntity">
+        SELECT a.*, o.order_no, u.nickname AS user_name
+        FROM t_appeal a
+        LEFT JOIN t_order o ON a.order_id = o.id
+        LEFT JOIN t_user u ON a.user_id = u.id
+        <where>
+            <if test="userId != null">
+                AND a.user_id = #{userId}
+            </if>
+            <if test="status != null and status != ''">
+                AND a.status = #{status}
+            </if>
+        </where>
+        ORDER BY a.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 统计申诉分页总数 -->
+    <select id="countPage" resultType="long">
+        SELECT COUNT(1)
+        FROM t_appeal a
+        <where>
+            <if test="userId != null">
+                AND a.user_id = #{userId}
+            </if>
+            <if test="status != null and status != ''">
+                AND a.status = #{status}
+            </if>
+        </where>
+    </select>
+
+    <!-- 处理申诉 -->
+    <update id="handle" parameterType="AppealEntity">
+        UPDATE t_appeal
+        SET status = #{status},
+            admin_id = #{adminId},
+            result = #{result},
+            handled_at = #{handledAt}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 统计待处理申诉数 -->
+    <select id="countPending" resultType="long">
+        SELECT COUNT(1)
+        FROM t_appeal
+        WHERE status = 'PENDING'
+    </select>
+</mapper>

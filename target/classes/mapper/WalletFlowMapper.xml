@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 资金流水 Mapper 的 SQL 映射文件 -->
+<mapper namespace="com.delta.rent.mapper.WalletFlowMapper">
+
+    <!-- 新增资金流水 -->
+    <insert id="insert" parameterType="WalletFlowEntity" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_wallet_flow (user_id, order_id, type, amount, balance_after, remark)
+        VALUES (#{userId}, #{orderId}, #{type}, #{amount}, #{balanceAfter}, #{remark})
+    </insert>
+
+    <!-- 分页查询用户流水，关联订单号 -->
+    <select id="selectPage" resultType="WalletFlowEntity">
+        SELECT wf.*, o.order_no
+        FROM t_wallet_flow wf
+        LEFT JOIN t_order o ON wf.order_id = o.id
+        WHERE wf.user_id = #{userId}
+        ORDER BY wf.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 统计用户流水总数 -->
+    <select id="countPage" resultType="long">
+        SELECT COUNT(1)
+        FROM t_wallet_flow
+        WHERE user_id = #{userId}
+    </select>
+</mapper>

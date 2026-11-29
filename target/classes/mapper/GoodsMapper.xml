@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 商品 Mapper 的 SQL 映射文件 -->
+<mapper namespace="com.delta.rent.mapper.GoodsMapper">
+
+    <!-- 新增商品，主键回填 -->
+    <insert id="insert" parameterType="GoodsEntity" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_goods (supplier_id, type, title, subtitle, description, price, unit, stock,
+                           deposit, min_qty, delivery_desc, duration_options, guarantee_desc,
+                           images, status, audit_remark, sort_weight, coin_amount, exchange_rate,
+                           tags, can_rent, can_sale, delivery_minutes, delivery_days, kd, rank_name, game_level,
+                           special_forces, insurance_grid, helmet_level, armor_level, red_egg,
+                           skins, gun_skins, login_method, mission_type, start_progress, target_progress,
+                           delivery_cycle, daily_limit, task_packages, compensation_plan,
+                           compensation_fee_rate, rent_packages, favorite_count)
+        VALUES (#{supplierId}, #{type}, #{title}, #{subtitle}, #{description}, #{price}, #{unit}, #{stock},
+                #{deposit}, #{minQty}, #{deliveryDesc}, #{durationOptions}, #{guaranteeDesc},
+                #{images}, #{status}, #{auditRemark}, #{sortWeight}, #{coinAmount}, #{exchangeRate},
+                #{tags}, #{canRent}, #{canSale}, #{deliveryMinutes}, #{deliveryDays}, #{kd}, #{rankName}, #{gameLevel},
+                #{specialForces}, #{insuranceGrid}, #{helmetLevel}, #{armorLevel}, #{redEgg},
+                #{skins}, #{gunSkins}, #{loginMethod}, #{missionType}, #{startProgress}, #{targetProgress},
+                #{deliveryCycle}, #{dailyLimit}, #{taskPackages}, #{compensationPlan},
+                #{compensationFeeRate}, #{rentPackages}, #{favoriteCount})
+    </insert>
+
+    <!-- 动态更新商品非空字段 -->
+    <update id="update" parameterType="GoodsEntity">
+        UPDATE t_goods
+        <set>
+            <if test="title != null">title = #{title},</if>
+            <if test="subtitle != null">subtitle = #{subtitle},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="unit != null">unit = #{unit},</if>
+            <if test="stock != null">stock = #{stock},</if>
+            <if test="deposit != null">deposit = #{deposit},</if>
+            <if test="minQty != null">min_qty = #{minQty},</if>
+            <if test="deliveryDesc != null">delivery_desc = #{deliveryDesc},</if>
+            <if test="durationOptions != null">duration_options = #{durationOptions},</if>
+            <if test="guaranteeDesc != null">guarantee_desc = #{guaranteeDesc},</if>
+            <if test="images != null">images = #{images},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="auditRemark != null">audit_remark = #{auditRemark},</if>
+            <if test="sortWeight != null">sort_weight = #{sortWeight},</if>
+            <if test="coinAmount != null">coin_amount = #{coinAmount},</if>
+            <if test="exchangeRate != null">exchange_rate = #{exchangeRate},</if>
+            <if test="tags != null">tags = #{tags},</if>
+            <if test="canRent != null">can_rent = #{canRent},</if>
+            <if test="canSale != null">can_sale = #{canSale},</if>
+            <if test="deliveryMinutes != null">delivery_minutes = #{deliveryMinutes},</if>
+            <if test="deliveryDays != null">delivery_days = #{deliveryDays},</if>
+            <if test="kd != null">kd = #{kd},</if>
+            <if test="rankName != null">rank_name = #{rankName},</if>
+            <if test="gameLevel != null">game_level = #{gameLevel},</if>
+            <if test="specialForces != null">special_forces = #{specialForces},</if>
+            <if test="insuranceGrid != null">insurance_grid = #{insuranceGrid},</if>
+            <if test="helmetLevel != null">helmet_level = #{helmetLevel},</if>
+            <if test="armorLevel != null">armor_level = #{armorLevel},</if>
+            <if test="redEgg != null">red_egg = #{redEgg},</if>
+            <if test="skins != null">skins = #{skins},</if>
+            <if test="gunSkins != null">gun_skins = #{gunSkins},</if>
+            <if test="loginMethod != null">login_method = #{loginMethod},</if>
+            <if test="missionType != null">mission_type = #{missionType},</if>
+            <if test="startProgress != null">start_progress = #{startProgress},</if>
+            <if test="targetProgress != null">target_progress = #{targetProgress},</if>
+            <if test="deliveryCycle != null">delivery_cycle = #{deliveryCycle},</if>
+            <if test="dailyLimit != null">daily_limit = #{dailyLimit},</if>
+            <if test="taskPackages != null">task_packages = #{taskPackages},</if>
+            <if test="compensationPlan != null">compensation_plan = #{compensationPlan},</if>
+            <if test="compensationFeeRate != null">compensation_fee_rate = #{compensationFeeRate},</if>
+            <if test="rentPackages != null">rent_packages = #{rentPackages},</if>
+            updated_at = NOW()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据主键查询商品，关联供方信息 -->
+    <select id="selectById" resultType="GoodsEntity">
+        SELECT g.*, u.nickname AS supplier_name, u.avatar AS supplier_avatar
+        FROM t_goods g
+        LEFT JOIN t_user u ON g.supplier_id = u.id
+        WHERE g.id = #{id}
+    </select>
+
+    <!-- 分页查询商品 -->
+    <select id="selectPage" resultType="GoodsEntity">
+        SELECT g.*, u.nickname AS supplier_name, u.avatar AS supplier_avatar
+        FROM t_goods g
+        LEFT JOIN t_user u ON g.supplier_id = u.id
+        <where>
+            <if test="type != null and type != ''">
+                AND g.type = #{type}
+            </if>
+            <if test="status != null and status != ''">
+                AND g.status = #{status}
+            </if>
+            <if test="supplierId != null">
+                AND g.supplier_id = #{supplierId}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (g.title LIKE CONCAT('%', #{keyword}, '%')
+                OR g.subtitle LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY g.sort_weight DESC, g.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 统计商品分页总数 -->
+    <select id="countPage" resultType="long">
+        SELECT COUNT(1)
+        FROM t_goods g
+        <where>
+            <if test="type != null and type != ''">
+                AND g.type = #{type}
+            </if>
+            <if test="status != null and status != ''">
+                AND g.status = #{status}
+            </if>
+            <if test="supplierId != null">
+                AND g.supplier_id = #{supplierId}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (g.title LIKE CONCAT('%', #{keyword}, '%')
+                OR g.subtitle LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+    </select>
+
+    <!-- 修改商品状态和审核备注 -->
+    <update id="updateStatus">
+        UPDATE t_goods
+        SET status = #{status}, audit_remark = #{auditRemark}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 扣减库存，只有库存充足才成功 -->
+    <update id="deductStock">
+        UPDATE t_goods
+        SET stock = stock - #{qty}, updated_at = NOW()
+        WHERE id = #{id}
+          AND stock &gt;= #{qty}
+    </update>
+
+    <!-- 恢复库存 -->
+    <update id="restoreStock">
+        UPDATE t_goods
+        SET stock = stock + #{qty}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 修改置顶权重 -->
+    <update id="updateSortWeight">
+        UPDATE t_goods
+        SET sort_weight = #{weight}, updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 统计绑定某标签的商品数，用于禁止删除已绑定标签 -->
+    <select id="countByTag" resultType="long">
+        SELECT COUNT(1)
+        FROM t_goods
+        WHERE CONCAT(',', tags, ',') LIKE CONCAT('%,', #{t_tag}, ',%')
+    </select>
+
+    <!-- 统计商品总数 -->
+    <select id="countAll" resultType="long">
+        SELECT COUNT(1)
+        FROM t_goods
+    </select>
+</mapper>
